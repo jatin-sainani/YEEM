@@ -26,6 +26,7 @@ body {
 
 button,
 input,
+select,
 textarea {
   font-family: inherit;
 }
@@ -50,6 +51,7 @@ button:disabled {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   border: 1px solid #d7dde3;
@@ -202,6 +204,42 @@ th {
   margin: 0.35rem 0;
 }
 
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.amount-income {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.amount-expense {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.table-total-row td {
+  font-weight: 700;
+  border-top: 2px solid #dbe2e8;
+  background: #fafcfd;
+}
+
+.split-edit-cell {
+  min-width: 170px;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink);
+}
+
+.inline-check input[type="checkbox"] {
+  width: auto;
+}
+
 @media (max-width: 760px) {
   .top-nav {
     display: grid;
@@ -216,4 +254,3 @@ th {
     padding: 0.8rem;
   }
 }
-

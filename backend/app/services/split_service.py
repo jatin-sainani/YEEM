@@ -93,7 +93,10 @@ class SplitService:
         for item in payload.items:
             item_map[item.transaction_id].append(item)
 
-        statement = select(Transaction).where(Transaction.is_committed.is_(True))
+        statement = select(Transaction).where(
+            Transaction.is_committed.is_(True),
+            Transaction.is_deleted.is_(False),
+        )
         if payload.transaction_ids:
             statement = statement.where(Transaction.id.in_(payload.transaction_ids))
         transactions = db.scalars(statement).all()

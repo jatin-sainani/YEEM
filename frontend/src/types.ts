@@ -16,6 +16,8 @@ export type Transaction = {
   payment_origin: "direct" | "others";
   needs_review: boolean;
   is_committed: boolean;
+  is_split: boolean;
+  my_split_amount: number | null;
   fingerprint: string;
 };
 
@@ -37,6 +39,8 @@ export type ImportDetail = {
     merchant_raw: string;
     category: string | null;
     needs_review: boolean;
+    is_split: boolean;
+    my_split_amount: number | null;
     fingerprint: string;
   }>;
 };

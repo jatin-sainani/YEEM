@@ -28,6 +28,7 @@ class ReportService:
         txns = db.scalars(
             select(Transaction).where(
                 Transaction.is_committed.is_(True),
+                Transaction.is_deleted.is_(False),
                 Transaction.posted_date >= start,
                 Transaction.posted_date < end,
             )
@@ -39,12 +40,17 @@ class ReportService:
 
         for txn in txns:
             amount = Decimal(str(txn.amount))
+            effective_amount = amount
+            if amount < Decimal("0.00") and txn.is_split and txn.my_split_amount is not None:
+                split_amount = Decimal(str(txn.my_split_amount))
+                if split_amount > Decimal("0.00"):
+                    effective_amount = -split_amount
             category = txn.category or "uncategorized"
-            by_category[category] += amount
+            by_category[category] += effective_amount
             if txn.payment_origin == "others":
-                total_others += amount
+                total_others += effective_amount
             else:
-                total_direct += amount
+                total_direct += effective_amount
 
         total_consumption = total_direct + total_others
         sorted_categories = sorted(by_category.items(), key=lambda item: item[1], reverse=True)
@@ -58,4 +64,3 @@ class ReportService:
 
 
 report_service = ReportService()
-

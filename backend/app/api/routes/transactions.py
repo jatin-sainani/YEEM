@@ -5,9 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_session
 from app.db.session import get_db
-from app.schemas.transaction import TransactionPatchRequest, TransactionResponse
+from app.schemas.transaction import (
+    TransactionDeleteResponse,
+    TransactionPatchRequest,
+    TransactionResponse,
+)
 from app.services.auth_service import auth_service
-from app.services.transaction_service import transaction_service
+from app.services.transaction_service import (
+    TransactionDeleteConflictError,
+    TransactionNotFoundError,
+    transaction_service,
+)
 
 
 router = APIRouter()
@@ -48,7 +56,26 @@ def patch_transaction(
             transaction_id=transaction_id,
             patch=patch,
         )
+    except TransactionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
-        detail = str(exc)
-        status_code = 404 if "not found" in detail.lower() else 400
-        raise HTTPException(status_code=status_code, detail=detail) from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/{transaction_id}", response_model=TransactionDeleteResponse)
+def delete_transaction(
+    transaction_id: int,
+    _: str = Depends(require_session),
+    db: Session = Depends(get_db),
+) -> TransactionDeleteResponse:
+    try:
+        return transaction_service.soft_delete_transaction(
+            db=db,
+            transaction_id=transaction_id,
+        )
+    except TransactionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except TransactionDeleteConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

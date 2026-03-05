@@ -27,6 +27,6 @@
 4. Review and push via `/api/v1/splits/drafts/{id}/push`.
 
 ## Reporting and Backup
-- Monthly totals by category via `/api/v1/reports/monthly`.
+- Monthly totals by category via `/api/v1/reports/monthly`, with split-aware expenses using
+  `my_split_amount` when `is_split` is enabled on expense transactions.
 - Encrypted backup export/restore via `/api/v1/backups/export` and `/api/v1/backups/restore`.
-

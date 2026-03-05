@@ -14,7 +14,14 @@ type TransactionPatch = {
   merchant_raw?: string;
   amount?: number;
   posted_date?: string;
+  is_split?: boolean;
+  my_split_amount?: number | null;
   save_category_rule?: boolean;
+};
+
+type TransactionDeleteResponse = {
+  id: number;
+  deleted: true;
 };
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -84,6 +91,11 @@ export const api = {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
+    });
+  },
+  deleteTransaction(id: number) {
+    return request<TransactionDeleteResponse>(`/transactions/${id}`, {
+      method: "DELETE",
     });
   },
   generateDrafts(payload: {

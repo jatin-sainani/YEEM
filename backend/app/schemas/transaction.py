@@ -16,7 +16,14 @@ class TransactionResponse(BaseModel):
     payment_origin: str
     needs_review: bool
     is_committed: bool
+    is_split: bool
+    my_split_amount: float | None
     fingerprint: str
+
+
+class TransactionDeleteResponse(BaseModel):
+    id: int
+    deleted: bool
 
 
 class TransactionPatchRequest(BaseModel):
@@ -26,4 +33,6 @@ class TransactionPatchRequest(BaseModel):
     merchant_raw: str | None = None
     amount: float | None = None
     posted_date: date | None = None
+    is_split: bool | None = None
+    my_split_amount: float | None = None
     save_category_rule: bool = False

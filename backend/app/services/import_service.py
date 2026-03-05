@@ -99,6 +99,8 @@ class ImportService:
                 payment_origin="direct",
                 needs_review=needs_review,
                 is_committed=False,
+                is_split=False,
+                my_split_amount=None,
                 fingerprint=fingerprint,
                 extra_json=json.dumps({"warnings": parse_result.warnings}),
             )
@@ -140,6 +142,8 @@ class ImportService:
                 merchant_raw=decrypt_text(tx.merchant_raw_enc, data_key),
                 category=tx.category,
                 needs_review=tx.needs_review,
+                is_split=tx.is_split,
+                my_split_amount=float(tx.my_split_amount) if tx.my_split_amount is not None else None,
                 fingerprint=tx.fingerprint,
             )
             for tx in staged

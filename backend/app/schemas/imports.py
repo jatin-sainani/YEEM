@@ -22,6 +22,8 @@ class StagedTransactionPreview(BaseModel):
     merchant_raw: str
     category: str | None
     needs_review: bool
+    is_split: bool
+    my_split_amount: float | None
     fingerprint: str
 
 

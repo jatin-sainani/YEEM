@@ -153,6 +153,8 @@ class SplitwiseService:
                     payment_origin=payment_origin,
                     needs_review=False,
                     is_committed=True,
+                    is_split=False,
+                    my_split_amount=None,
                     fingerprint=fingerprint,
                     extra_json=None,
                 )

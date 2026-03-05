@@ -1,5 +1,5 @@
 from app.parsers.csv_parser import parse_csv
-from app.services.parser_service import detect_provider
+from app.services.parser_service import detect_provider, parse_upload
 
 
 def test_parse_csv_handles_multi_section_bank_export() -> None:
@@ -29,6 +29,25 @@ def test_parse_csv_extracts_category_column() -> None:
     assert len(result.transactions) == 2
     assert result.transactions[0].category == "Groceries"
     assert result.transactions[1].category == "Transport"
+
+
+def test_parse_upload_discover_flips_amount_signs() -> None:
+    sample_csv = """\
+"Trans. Date","Post Date","Description","Amount","Category"
+"02/01/2026","02/01/2026","COFFEE SHOP","12.50","Restaurants"
+"02/01/2026","02/01/2026","INTERNET PAYMENT - THANK YOU","-100.00","Payments and Credits"
+"""
+
+    result = parse_upload(
+        file_name="Discover-Feb-2026.csv",
+        file_bytes=sample_csv.encode("utf-8"),
+    )
+
+    assert len(result.transactions) == 2
+    # Discover charges should become expenses (negative).
+    assert float(result.transactions[0].amount) == -12.5
+    # Discover payments/credits should become money-in (positive).
+    assert float(result.transactions[1].amount) == 100.0
 
 
 def test_detect_provider_santander() -> None:

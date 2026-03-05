@@ -8,7 +8,7 @@ YEEM is a local-first expense manager that consolidates statement imports, share
 - Import pipeline for CSV and template-based PDF statements.
 - Deduplication via transaction fingerprinting.
 - Review/commit flow for staged imports.
-- Transaction listing and patch updates with category rule capture.
+- Transaction listing, patch updates, and soft delete controls.
 - Split draft generation (item-mode and transaction-mode).
 - Splitwise token storage, push endpoint, and inbound sync endpoint.
 - Monthly report endpoint with direct + others-paid totals.

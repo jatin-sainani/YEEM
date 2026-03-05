@@ -64,6 +64,8 @@ export function ImportsPage() {
       amount?: number;
       category?: string | null;
       needs_review?: boolean;
+      is_split?: boolean;
+      my_split_amount?: number | null;
     }
   ) {
     if (!importDetail) return;
@@ -125,6 +127,8 @@ export function ImportsPage() {
                   <th>Merchant</th>
                   <th>Amount</th>
                   <th>Category</th>
+                  <th>Split</th>
+                  <th>My Split</th>
                   <th>Ready</th>
                 </tr>
               </thead>
@@ -184,6 +188,87 @@ export function ImportsPage() {
                           const normalized = category === "" ? null : category;
                           if ((transaction.category ?? null) !== normalized) {
                             void patchStagedTransaction(transaction.id, { category: normalized });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={transaction.is_split}
+                          disabled={
+                            loading ||
+                            savingTransactionId === transaction.id ||
+                            (transaction.amount >= 0 && !transaction.is_split)
+                          }
+                          onChange={(event) => {
+                            const split = event.target.checked;
+                            if (split) {
+                              if (transaction.amount >= 0) {
+                                setError(
+                                  `Transaction #${transaction.id} is income. Split can only be enabled for expenses.`
+                                );
+                                return;
+                              }
+                              void patchStagedTransaction(transaction.id, {
+                                is_split: true,
+                                my_split_amount: Math.abs(transaction.amount),
+                              });
+                              return;
+                            }
+                            void patchStagedTransaction(transaction.id, {
+                              is_split: false,
+                              my_split_amount: null,
+                            });
+                          }}
+                        />
+                        {transaction.is_split ? "Split" : "No"}
+                      </label>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        defaultValue={
+                          transaction.my_split_amount !== null
+                            ? transaction.my_split_amount.toFixed(2)
+                            : ""
+                        }
+                        placeholder={transaction.is_split ? "Required" : "--"}
+                        disabled={
+                          loading || savingTransactionId === transaction.id || !transaction.is_split
+                        }
+                        onBlur={(event) => {
+                          if (!transaction.is_split) {
+                            return;
+                          }
+                          const rawValue = event.target.value.trim();
+                          if (rawValue === "") {
+                            setError(`My split is required for transaction #${transaction.id}.`);
+                            return;
+                          }
+                          const parsedSplit = Number(rawValue);
+                          if (!Number.isFinite(parsedSplit) || parsedSplit <= 0) {
+                            setError(
+                              `My split must be a positive amount for transaction #${transaction.id}.`
+                            );
+                            return;
+                          }
+                          if (parsedSplit - Math.abs(transaction.amount) > 0.0001) {
+                            setError(
+                              `My split cannot exceed expense amount for transaction #${transaction.id}.`
+                            );
+                            return;
+                          }
+                          if (
+                            transaction.my_split_amount === null ||
+                            Math.abs(parsedSplit - transaction.my_split_amount) > 0.0001
+                          ) {
+                            void patchStagedTransaction(transaction.id, {
+                              my_split_amount: parsedSplit,
+                            });
                           }
                         }}
                       />

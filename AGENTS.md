@@ -35,3 +35,10 @@
 - Tests for changed logic are present and passing locally.
 - No sensitive data leaks to logs or committed files.
 - README/docs reflect user-visible behavior changes.
+
+# Codex instructions
+
+- You may edit any file in this repository.
+- Prefer minimal patches.
+- Run backend tests before committing.
+- Do not modify environment files.
