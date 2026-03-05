@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import decrypt_text, encrypt_text
@@ -56,6 +57,7 @@ class ImportService:
         parsed_count = 0
         deduped_count = 0
         flagged_count = 0
+        batch_fingerprints: set[str] = set()
 
         for parsed in parse_result.transactions:
             parsed_count += 1
@@ -67,10 +69,16 @@ class ImportService:
                 source_txn_id=parsed.source_txn_id,
             )
 
-            existing_txn = db.scalar(select(Transaction).where(Transaction.fingerprint == fingerprint))
+            if fingerprint in batch_fingerprints:
+                deduped_count += 1
+                continue
+
+            existing_txn = db.scalar(select(Transaction.id).where(Transaction.fingerprint == fingerprint))
             if existing_txn:
                 deduped_count += 1
                 continue
+
+            batch_fingerprints.add(fingerprint)
 
             needs_review = parsed.confidence < 0.90 or parsed.merchant_raw.strip() == ""
             if needs_review:
@@ -101,7 +109,14 @@ class ImportService:
         batch.flagged_count = flagged_count
         if parsed_count == 0:
             batch.status = "needs_attention"
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise ValueError(
+                "Duplicate transactions detected during import. "
+                "This file may contain repeated entries already staged in the same batch."
+            ) from exc
         db.refresh(batch)
         return ImportService.get_import_batch(db=db, import_id=batch.id, data_key=data_key)
 
