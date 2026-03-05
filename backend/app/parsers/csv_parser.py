@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import csv
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
 
 import pandas as pd
+from pandas.errors import ParserError
 
 from app.parsers.base import ParseResult, RawTransaction
 
@@ -38,8 +40,50 @@ def _to_decimal(value: object) -> Decimal | None:
     return Decimal(string_value).quantize(Decimal("0.01"))
 
 
+def _normalize_col_name(name: str) -> str:
+    return name.lower().strip()
+
+
+def _is_transaction_header(columns: list[str]) -> bool:
+    normalized = [_normalize_col_name(column) for column in columns]
+    has_date = any(candidate in normalized for candidate in DATE_COLUMNS)
+    has_desc = any(candidate in normalized for candidate in DESC_COLUMNS)
+    has_amount = any(candidate in normalized for candidate in AMOUNT_COLUMNS + DEBIT_COLUMNS + CREDIT_COLUMNS)
+    return has_date and has_desc and has_amount
+
+
+def _read_flexible_csv(data: bytes) -> pd.DataFrame:
+    text = data.decode("utf-8-sig", errors="replace")
+    rows = [row for row in csv.reader(text.splitlines()) if any(cell.strip() for cell in row)]
+    if not rows:
+        raise ValueError("CSV appears empty.")
+
+    header_idx: int | None = None
+    for idx, row in enumerate(rows):
+        if _is_transaction_header(row):
+            header_idx = idx
+    if header_idx is None:
+        raise ValueError("CSV must contain a transaction header with date/description/amount fields.")
+
+    headers = [cell.strip() for cell in rows[header_idx]]
+    header_len = len(headers)
+    records: list[list[str]] = []
+    for row in rows[header_idx + 1 :]:
+        if len(row) < header_len:
+            continue
+        if [cell.strip() for cell in row[:header_len]] == headers:
+            continue
+        trimmed = [cell.strip() for cell in row[:header_len]]
+        records.append(trimmed)
+
+    return pd.DataFrame(records, columns=headers)
+
+
 def parse_csv(data: bytes, provider: str) -> ParseResult:
-    df = pd.read_csv(BytesIO(data))
+    try:
+        df = pd.read_csv(BytesIO(data))
+    except ParserError:
+        df = _read_flexible_csv(data)
     columns = [str(c) for c in df.columns]
 
     date_col = _find_col(columns, DATE_COLUMNS)
@@ -102,4 +146,3 @@ def parse_csv(data: bytes, provider: str) -> ParseResult:
         )
 
     return ParseResult(provider=provider, source_type="csv", transactions=transactions, warnings=warnings)
-

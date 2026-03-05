@@ -10,6 +10,8 @@ def detect_provider(file_name: str, source_hint: str | None = None) -> str:
         return source_hint.lower().strip()
 
     lowered = file_name.lower()
+    if "santander" in lowered:
+        return "santander"
     if "discover" in lowered:
         return "discover"
     if "apple" in lowered or "wallet" in lowered:
