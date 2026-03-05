@@ -24,5 +24,6 @@ class TransactionPatchRequest(BaseModel):
     payment_origin: str | None = Field(default=None, pattern="^(direct|others)$")
     needs_review: bool | None = None
     merchant_raw: str | None = None
+    amount: float | None = None
+    posted_date: date | None = None
     save_category_rule: bool = False
-

@@ -7,6 +7,15 @@ function getSessionToken() {
 }
 
 type RequestOptions = RequestInit & { ignoreAuth?: boolean };
+type TransactionPatch = {
+  category?: string | null;
+  payment_origin?: "direct" | "others";
+  needs_review?: boolean;
+  merchant_raw?: string;
+  amount?: number;
+  posted_date?: string;
+  save_category_rule?: boolean;
+};
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers(options.headers ?? {});
@@ -70,7 +79,7 @@ export const api = {
     if (params.unreconciled) search.set("unreconciled", "true");
     return request<Transaction[]>(`/transactions/?${search.toString()}`);
   },
-  patchTransaction(id: number, patch: Partial<Transaction> & { save_category_rule?: boolean }) {
+  patchTransaction(id: number, patch: TransactionPatch) {
     return request<Transaction>(`/transactions/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -131,4 +140,3 @@ export const api = {
     });
   },
 };
-

@@ -17,6 +17,7 @@ AMOUNT_COLUMNS = ["amount", "transaction amount", "amt", "value"]
 DEBIT_COLUMNS = ["debit", "withdrawal", "charge"]
 CREDIT_COLUMNS = ["credit", "deposit", "payment"]
 SOURCE_ID_COLUMNS = ["id", "reference", "transaction id", "fitid"]
+CATEGORY_COLUMNS = ["category", "type", "expense category", "transaction category"]
 
 
 def _find_col(columns: list[str], candidates: list[str]) -> str | None:
@@ -92,6 +93,7 @@ def parse_csv(data: bytes, provider: str) -> ParseResult:
     debit_col = _find_col(columns, DEBIT_COLUMNS)
     credit_col = _find_col(columns, CREDIT_COLUMNS)
     source_id_col = _find_col(columns, SOURCE_ID_COLUMNS)
+    category_col = _find_col(columns, CATEGORY_COLUMNS)
 
     if not date_col or not desc_col:
         raise ValueError("CSV must contain date and description-like columns.")
@@ -134,6 +136,9 @@ def parse_csv(data: bytes, provider: str) -> ParseResult:
         source_txn_id = None
         if source_id_col:
             source_txn_id = str(row.get(source_id_col, "")).strip() or None
+        category = None
+        if category_col:
+            category = str(row.get(category_col, "")).strip() or None
 
         transactions.append(
             RawTransaction(
@@ -142,6 +147,7 @@ def parse_csv(data: bytes, provider: str) -> ParseResult:
                 merchant_raw=merchant_raw,
                 source_txn_id=source_txn_id,
                 confidence=confidence,
+                category=category,
             )
         )
 

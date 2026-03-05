@@ -35,6 +35,7 @@ export type ImportDetail = {
     posted_date: string;
     amount: number;
     merchant_raw: string;
+    category: string | null;
     needs_review: boolean;
     fingerprint: string;
   }>;

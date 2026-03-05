@@ -10,6 +10,7 @@ export function ImportsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [savingTransactionId, setSavingTransactionId] = useState<number | null>(null);
 
   async function handleUpload(event: FormEvent) {
     event.preventDefault();
@@ -47,6 +48,35 @@ export function ImportsPage() {
       setError(err instanceof Error ? err.message : "Commit failed.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function refreshImportDetail(importId: number) {
+    const refreshed = await api.getImport(importId);
+    setImportDetail(refreshed);
+  }
+
+  async function patchStagedTransaction(
+    transactionId: number,
+    patch: {
+      posted_date?: string;
+      merchant_raw?: string;
+      amount?: number;
+      category?: string | null;
+      needs_review?: boolean;
+    }
+  ) {
+    if (!importDetail) return;
+    setSavingTransactionId(transactionId);
+    setError(null);
+    try {
+      await api.patchTransaction(transactionId, patch);
+      await refreshImportDetail(importDetail.id);
+      setMessage(`Updated transaction #${transactionId}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update staged transaction.");
+    } finally {
+      setSavingTransactionId(null);
     }
   }
 
@@ -94,16 +124,84 @@ export function ImportsPage() {
                   <th>Date</th>
                   <th>Merchant</th>
                   <th>Amount</th>
-                  <th>Review</th>
+                  <th>Category</th>
+                  <th>Ready</th>
                 </tr>
               </thead>
               <tbody>
                 {importDetail.transactions.map((transaction) => (
                   <tr key={transaction.id}>
-                    <td>{transaction.posted_date}</td>
-                    <td>{transaction.merchant_raw}</td>
-                    <td>${transaction.amount.toFixed(2)}</td>
-                    <td>{transaction.needs_review ? "Needs Review" : "Ready"}</td>
+                    <td>
+                      <input
+                        type="date"
+                        defaultValue={transaction.posted_date}
+                        disabled={loading || savingTransactionId === transaction.id}
+                        onBlur={(event) => {
+                          const postedDate = event.target.value;
+                          if (postedDate && postedDate !== transaction.posted_date) {
+                            void patchStagedTransaction(transaction.id, { posted_date: postedDate });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        defaultValue={transaction.merchant_raw}
+                        disabled={loading || savingTransactionId === transaction.id}
+                        onBlur={(event) => {
+                          const merchantRaw = event.target.value.trim();
+                          if (merchantRaw && merchantRaw !== transaction.merchant_raw) {
+                            void patchStagedTransaction(transaction.id, { merchant_raw: merchantRaw });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        defaultValue={transaction.amount.toFixed(2)}
+                        disabled={loading || savingTransactionId === transaction.id}
+                        onBlur={(event) => {
+                          const parsedAmount = Number(event.target.value);
+                          if (!Number.isFinite(parsedAmount)) {
+                            setError(`Invalid amount for transaction #${transaction.id}.`);
+                            return;
+                          }
+                          if (Math.abs(parsedAmount - transaction.amount) > 0.0001) {
+                            void patchStagedTransaction(transaction.id, { amount: parsedAmount });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        defaultValue={transaction.category ?? ""}
+                        placeholder="uncategorized"
+                        disabled={loading || savingTransactionId === transaction.id}
+                        onBlur={(event) => {
+                          const category = event.target.value.trim();
+                          const normalized = category === "" ? null : category;
+                          if ((transaction.category ?? null) !== normalized) {
+                            void patchStagedTransaction(transaction.id, { category: normalized });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!transaction.needs_review}
+                          disabled={loading || savingTransactionId === transaction.id}
+                          onChange={(event) => {
+                            const ready = event.target.checked;
+                            void patchStagedTransaction(transaction.id, { needs_review: !ready });
+                          }}
+                        />
+                        {!transaction.needs_review ? "Ready" : "Needs Review"}
+                      </label>
+                    </td>
                   </tr>
                 ))}
               </tbody>

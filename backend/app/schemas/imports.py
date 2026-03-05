@@ -20,6 +20,7 @@ class StagedTransactionPreview(BaseModel):
     posted_date: date
     amount: float
     merchant_raw: str
+    category: str | None
     needs_review: bool
     fingerprint: str
 

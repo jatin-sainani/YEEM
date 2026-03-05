@@ -84,7 +84,7 @@ class ImportService:
             if needs_review:
                 flagged_count += 1
 
-            category = apply_category_rules(db=db, merchant_norm=merchant_norm)
+            category = parsed.category or apply_category_rules(db=db, merchant_norm=merchant_norm)
 
             txn = Transaction(
                 import_batch_id=batch.id,
@@ -138,6 +138,7 @@ class ImportService:
                 posted_date=tx.posted_date,
                 amount=float(tx.amount),
                 merchant_raw=decrypt_text(tx.merchant_raw_enc, data_key),
+                category=tx.category,
                 needs_review=tx.needs_review,
                 fingerprint=tx.fingerprint,
             )

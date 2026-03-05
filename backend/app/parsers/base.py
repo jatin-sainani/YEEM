@@ -10,6 +10,7 @@ class RawTransaction:
     merchant_raw: str
     source_txn_id: str | None
     confidence: float
+    category: str | None = None
 
 
 @dataclass(slots=True)
@@ -18,4 +19,3 @@ class ParseResult:
     source_type: str
     transactions: list[RawTransaction]
     warnings: list[str]
-

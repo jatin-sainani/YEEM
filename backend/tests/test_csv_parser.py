@@ -16,8 +16,20 @@ def test_parse_csv_handles_multi_section_bank_export() -> None:
     assert result.transactions[0].merchant_raw == "PAYROLL"
     assert float(result.transactions[0].amount) == 449.54
     assert float(result.transactions[1].amount) == -3.0
+    assert result.transactions[0].category is None
+
+
+def test_parse_csv_extracts_category_column() -> None:
+    sample_csv = """\
+"Date","Description","Amount","Category"
+"02/01/2026","Trader Joe's","-32.10","Groceries"
+"02/02/2026","Uber","-14.50","Transport"
+"""
+    result = parse_csv(sample_csv.encode("utf-8"), provider="generic")
+    assert len(result.transactions) == 2
+    assert result.transactions[0].category == "Groceries"
+    assert result.transactions[1].category == "Transport"
 
 
 def test_detect_provider_santander() -> None:
     assert detect_provider("Santander Feb 2026.csv") == "santander"
-
