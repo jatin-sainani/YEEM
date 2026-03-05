@@ -31,9 +31,15 @@ def parse_pdf(data: bytes, provider: str) -> ParseResult:
 
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         all_lines: list[str] = []
+        pages_with_text = 0
+        pages_with_images = 0
         for page in pdf.pages:
             extracted = page.extract_text() or ""
-            all_lines.extend([line.strip() for line in extracted.splitlines() if line.strip()])
+            if extracted.strip():
+                pages_with_text += 1
+                all_lines.extend([line.strip() for line in extracted.splitlines() if line.strip()])
+            if page.images:
+                pages_with_images += 1
 
     confidence = 0.92
     for line in all_lines:
@@ -67,6 +73,11 @@ def parse_pdf(data: bytes, provider: str) -> ParseResult:
         )
 
     if not transactions:
-        warnings.append("No transactions extracted from PDF template parser.")
+        if pages_with_text == 0 and pages_with_images > 0:
+            warnings.append(
+                "PDF has no text layer (likely scanned receipt). OCR is required before transactions can be extracted."
+            )
+        else:
+            warnings.append("No transactions extracted from PDF template parser.")
 
     return ParseResult(provider=provider, source_type="pdf", transactions=transactions, warnings=warnings)

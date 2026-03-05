@@ -22,6 +22,7 @@ class ImportBatch(Base):
     parsed_count: Mapped[int] = mapped_column(default=0)
     deduped_count: Mapped[int] = mapped_column(default=0)
     flagged_count: Mapped[int] = mapped_column(default=0)
+    parser_warnings_json: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="uploaded")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(

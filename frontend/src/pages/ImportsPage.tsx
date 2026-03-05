@@ -20,7 +20,11 @@ export function ImportsPage() {
     try {
       const detail = await api.uploadImport(file, sourceHint || undefined);
       setImportDetail(detail);
-      setMessage(`Imported batch #${detail.id}. Review and commit when ready.`);
+      if (detail.parsed_count === 0) {
+        setMessage(`Imported batch #${detail.id}, but no transactions were extracted. Check warnings below.`);
+      } else {
+        setMessage(`Imported batch #${detail.id}. Review and commit when ready.`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -71,7 +75,16 @@ export function ImportsPage() {
             Parsed: {importDetail.parsed_count} | Deduped: {importDetail.deduped_count} | Flagged:{" "}
             {importDetail.flagged_count}
           </p>
-          <button onClick={handleCommit} disabled={loading}>
+          {importDetail.warnings.length ? (
+            <div>
+              {importDetail.warnings.map((warning, index) => (
+                <p key={index} className="error-text">
+                  {warning}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          <button onClick={handleCommit} disabled={loading || importDetail.transactions.length === 0}>
             Commit Approved Transactions
           </button>
           <div className="table-wrap">
@@ -101,4 +114,3 @@ export function ImportsPage() {
     </section>
   );
 }
-

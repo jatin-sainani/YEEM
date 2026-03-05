@@ -29,6 +29,7 @@ export type ImportDetail = {
   flagged_count: number;
   status: string;
   created_at: string;
+  warnings: string[];
   transactions: Array<{
     id: number;
     posted_date: string;
@@ -72,4 +73,3 @@ export type MonthlyReport = {
     amount: number;
   }>;
 };
-

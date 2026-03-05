@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import ensure_app_dirs, settings
@@ -13,6 +13,18 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, clas
 
 def init_db() -> None:
     Base.metadata.create_all(bind=engine)
+    _ensure_schema_compatibility()
+
+
+def _ensure_schema_compatibility() -> None:
+    # Keep existing local DBs compatible with lightweight additive schema changes.
+    with engine.begin() as connection:
+        columns = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info(import_batches)")).fetchall()
+        }
+        if "parser_warnings_json" not in columns:
+            connection.execute(text("ALTER TABLE import_batches ADD COLUMN parser_warnings_json TEXT"))
 
 
 def get_db() -> Session:
@@ -21,4 +33,3 @@ def get_db() -> Session:
         yield db
     finally:
         db.close()
-

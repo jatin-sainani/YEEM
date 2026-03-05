@@ -25,6 +25,7 @@ class StagedTransactionPreview(BaseModel):
 
 
 class ImportBatchDetailResponse(ImportBatchResponse):
+    warnings: list[str]
     transactions: list[StagedTransactionPreview]
 
 
@@ -33,4 +34,3 @@ class ImportCommitResponse(BaseModel):
     committed_count: int
     skipped_count: int
     status: str
-

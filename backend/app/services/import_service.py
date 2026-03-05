@@ -16,6 +16,18 @@ from app.utils.fingerprint import build_fingerprint, normalize_merchant
 
 class ImportService:
     @staticmethod
+    def _decode_warnings(raw_json: str | None) -> list[str]:
+        if not raw_json:
+            return []
+        try:
+            loaded = json.loads(raw_json)
+            if isinstance(loaded, list):
+                return [str(item) for item in loaded]
+        except Exception:
+            return []
+        return []
+
+    @staticmethod
     def import_file(
         db: Session,
         *,
@@ -35,6 +47,7 @@ class ImportService:
             provider=parse_result.provider,
             file_hash=file_hash,
             file_name=file_name,
+            parser_warnings_json=json.dumps(parse_result.warnings),
             status="staged",
         )
         db.add(batch)
@@ -86,6 +99,8 @@ class ImportService:
         batch.parsed_count = parsed_count
         batch.deduped_count = deduped_count
         batch.flagged_count = flagged_count
+        if parsed_count == 0:
+            batch.status = "needs_attention"
         db.commit()
         db.refresh(batch)
         return ImportService.get_import_batch(db=db, import_id=batch.id, data_key=data_key)
@@ -96,6 +111,12 @@ class ImportService:
         if not batch:
             raise ValueError("Import batch not found.")
         staged = db.scalars(select(Transaction).where(Transaction.import_batch_id == import_id)).all()
+        warnings = ImportService._decode_warnings(batch.parser_warnings_json)
+        if not warnings and batch.parsed_count == 0:
+            warnings = [
+                "No transactions extracted from this file.",
+                "If this is a scanned receipt PDF, add OCR support or import a CSV statement.",
+            ]
         transaction_previews = [
             StagedTransactionPreview(
                 id=tx.id,
@@ -117,6 +138,7 @@ class ImportService:
             flagged_count=batch.flagged_count,
             status=batch.status,
             created_at=batch.created_at,
+            warnings=warnings,
             transactions=transaction_previews,
         )
 
@@ -158,4 +180,3 @@ class ImportService:
 
 
 import_service = ImportService()
-
